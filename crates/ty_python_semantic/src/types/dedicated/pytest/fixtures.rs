@@ -88,13 +88,19 @@ pub(crate) fn fixture_parameter_type<'db>(
     db: &'db dyn Db,
     parameter: Definition<'db>,
 ) -> Option<Type<'db>> {
-    let bindings = fixture_bindings_for_parameter(db, parameter);
-    if bindings.is_empty() {
-        return None;
-    }
+    fixture_for_parameter(db, parameter).map(|(_, ty)| ty)
+}
 
+/// Returns the runtime name and value type of the fixture requested by `parameter`.
+pub(super) fn fixture_for_parameter<'db>(
+    db: &'db dyn Db,
+    parameter: Definition<'db>,
+) -> Option<(&'db Name, Type<'db>)> {
+    let bindings = fixture_bindings_for_parameter(db, parameter);
+    // All matching exposures share the requested name, even when Python mangled it.
+    let name = bindings.first()?.exposures().first()?.name();
     let env = ProgramEnvironment::from_definition(parameter);
-    Some(UnionType::from_elements(
+    let ty = UnionType::from_elements(
         db,
         &env,
         bindings.iter().map(|binding| {
@@ -107,7 +113,8 @@ pub(crate) fn fixture_parameter_type<'db>(
                 value
             }
         }),
-    ))
+    );
+    Some((name, ty))
 }
 
 /// Returns the value type provided by the function beneath the fixture decorator.
