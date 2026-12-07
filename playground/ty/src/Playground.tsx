@@ -16,6 +16,7 @@ import {
   useTheme,
   downloadZip,
 } from "shared";
+import { stringify as stringifyToml } from "smol-toml";
 import { FileHandle, PositionEncoding, Workspace } from "ty_wasm";
 import {
   copyAsMarkdown,
@@ -106,8 +107,7 @@ export default function Playground() {
         !Object.keys(downloadFiles).some(isConfigurationFile)
       ) {
         try {
-          const toml = await import("smol-toml");
-          const tomlContent = toml.stringify(
+          const tomlContent = stringifyToml(
             JSON.parse(downloadFiles[SETTINGS_FILE_NAME]),
           );
           delete downloadFiles[SETTINGS_FILE_NAME];
@@ -302,24 +302,20 @@ function isConfigurationFile(name: string): boolean {
   return name === "ty.toml" || name === "pyproject.toml";
 }
 
-export const DEFAULT_SETTINGS = JSON.stringify(
-  {
-    environment: {
-      "python-version": "3.14",
-    },
-    analysis: {
-      "return-type-inference": "never",
-      "strict-equality-semantics": false,
-      "strict-generic-narrowing": false,
-    },
-    rules: {
-      "experimental-syntax": "ignore",
-      "undefined-reveal": "ignore",
-    },
+const DEFAULT_SETTINGS = {
+  environment: {
+    "python-version": "3.14",
   },
-  null,
-  4,
-);
+  analysis: {
+    "return-type-inference": "never",
+    "strict-equality-semantics": false,
+    "strict-generic-narrowing": false,
+  },
+  rules: {
+    "experimental-syntax": "ignore",
+    "undefined-reveal": "ignore",
+  },
+};
 
 const DEFAULT_PROGRAM = `from typing import Literal
 
@@ -346,7 +342,7 @@ print(with_style("ty is a fast type checker for Python.", "fast", "underlined"))
 const DEFAULT_WORKSPACE = {
   files: {
     "main.py": DEFAULT_PROGRAM,
-    "ty.json": DEFAULT_SETTINGS,
+    "ty.toml": stringifyToml(DEFAULT_SETTINGS),
   },
   current: "main.py",
 };
@@ -650,10 +646,8 @@ function updateOptions(
   content: string | null,
   setError: (error: string | null) => void,
 ) {
-  content = content ?? DEFAULT_SETTINGS;
-
   try {
-    const settings = JSON.parse(content);
+    const settings = content == null ? DEFAULT_SETTINGS : JSON.parse(content);
     workspace?.updateOptions(settings);
     setError(null);
   } catch (error) {

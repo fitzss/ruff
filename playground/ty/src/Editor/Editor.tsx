@@ -43,6 +43,7 @@ import { FileId, PlaygroundFile, ReadonlyFiles } from "../Playground";
 import {
   Diagnostic,
   type DiagnosticLocation,
+  type DiagnosticRange,
   formatSubDiagnostic,
   formatSubDiagnosticAnnotation,
 } from "./Diagnostics";
@@ -654,7 +655,7 @@ class PlaygroundServer
 
     for (const diagnostic of this.diagnostics) {
       const diagnosticRange = diagnostic.range;
-      if (diagnosticRange == null) {
+      if (diagnosticRange == null || diagnostic.raw == null) {
         continue;
       }
 
@@ -951,7 +952,11 @@ class PlaygroundServer
   }
 
   goToLocation(location: DiagnosticDetailLocation): void {
-    this.openCodeEditor(this.editor, this.uriForPath(location.path), location);
+    if (
+      this.openCodeEditor(this.editor, this.uriForPath(location.path), location)
+    ) {
+      this.editor.focus();
+    }
   }
 
   private mapNavigationTarget(link: LocationLink): languages.LocationLink {
@@ -1052,7 +1057,7 @@ class PlaygroundServer
   }
 }
 
-function tyRangeToMonacoRange(range: TyRange): IRange {
+function tyRangeToMonacoRange(range: DiagnosticRange): IRange {
   return {
     startLineNumber: range.start.line,
     startColumn: range.start.column,

@@ -30,6 +30,7 @@ import Diagnostics, { type Diagnostic } from "./Diagnostics";
 import VendoredFileBanner from "./VendoredFileBanner";
 import type { FileId, PlaygroundSession, ReadonlyFiles } from "../Playground";
 import type { EditorHandle } from "./Editor";
+import { useToml } from "./useToml";
 
 const Editor = lazy(() => import("./Editor"));
 
@@ -149,6 +150,14 @@ export default function Chrome({
     files.currentVendoredFile ?? null,
     files.revision,
   );
+  const toml = useToml(
+    files.selected != null &&
+      selectedFileName === "ty.toml" &&
+      files.currentVendoredFile == null
+      ? files.metadata[files.selected].uri
+      : null,
+  );
+  const { diagnostics, error } = toml ?? checkResult;
   const currentFilePath =
     files.selected == null
       ? null
@@ -209,7 +218,7 @@ export default function Chrome({
                     visible={true}
                     files={files}
                     fileName={selectedFileName}
-                    diagnostics={checkResult.diagnostics}
+                    diagnostics={diagnostics}
                     hints={checkResult.hints}
                     workspace={workspace}
                     onMount={handleEditorMount}
@@ -218,7 +227,7 @@ export default function Chrome({
                     onBackToUserFile={handleBackToUserFile}
                     isViewingVendoredFile={files.currentVendoredFile != null}
                   />
-                  {checkResult.error ? (
+                  {error ? (
                     <div
                       style={{
                         position: "fixed",
@@ -227,14 +236,14 @@ export default function Chrome({
                         bottom: "10%",
                       }}
                     >
-                      <ErrorMessage>{checkResult.error}</ErrorMessage>
+                      <ErrorMessage>{error}</ErrorMessage>
                     </div>
                   ) : null}
                 </Panel>
                 <VerticalResizeHandle />
                 <Panel id="diagnostics" minSize={150} className="my-2">
                   <Diagnostics
-                    diagnostics={checkResult.diagnostics}
+                    diagnostics={diagnostics}
                     currentFilePath={currentFilePath}
                     onGoTo={handleGoTo}
                     theme={theme}

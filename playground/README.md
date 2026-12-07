@@ -33,6 +33,21 @@ a [Cloudflare Worker](https://developers.cloudflare.com/workers/learning/how-wor
 The playground design is originally based on [Tailwind Play](https://play.tailwindcss.com/), with
 additional inspiration from the [Biome Playground](https://biomejs.dev/playground/).
 
+### Editing `ty.toml`
+
+Open `ty.toml` in the ty playground to change settings. For example, under `[environment]`,
+clear the value after `python-version =` and press Ctrl+Space to see the supported versions.
+The playground remembers your files. If an older workspace has no `ty.toml`, add it using
+**Add file** or use **Reset** to replace all files with the defaults.
+
+Opening `ty.toml` starts a worker that uses [`toml_wasm`](../crates/toml_wasm) to parse
+incomplete TOML and map JSON tokens back to their TOML source ranges. The worker uses
+[ty's generated schema](../ty.schema.json) for completions and validation. The type checker
+reads the original TOML.
+
+Run `npm run check` from `playground/` to build the WASM packages and run the checks.
+After a build, `npm test --workspace ty-playground` runs just the TOML editor tests.
+
 ## Known issues
 
 ### Stack overflows

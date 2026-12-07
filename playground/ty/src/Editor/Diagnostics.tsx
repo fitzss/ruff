@@ -173,6 +173,11 @@ function Items({
   );
 }
 
+export interface DiagnosticRange {
+  start: { line: number; column: number };
+  end: { line: number; column: number };
+}
+
 export interface Diagnostic {
   id: string;
   message: string;
@@ -180,9 +185,10 @@ export interface Diagnostic {
   subDiagnostics: SubDiagnostic[];
   severity: Severity;
   tags: DiagnosticTag[];
-  range: Range | null;
-  textRange: TextRange | null;
-  raw: TyDiagnostic;
+  range: DiagnosticRange | null;
+  textRange: Pick<TextRange, "start" | "end"> | null;
+  /** Only diagnostics produced by ty have code actions. */
+  raw: TyDiagnostic | null;
 }
 
 export type DiagnosticLocation = {
